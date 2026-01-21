@@ -1,168 +1,78 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Weekly Homework Organizer</title>
-  <style>
-    :root{
-      --accent:#2b78d6;
-      --muted:#666;
-      --card:#fff;
-      --bg:#f4f7fb;
-    }
-    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
-    body{background:var(--bg);color:#111;padding:18px;box-sizing:border-box;}
-    .container{max-width:1100px;margin:0 auto;}
-    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;}
-    h1{font-size:20px;margin:0}
-    p.lead{margin:0;color:var(--muted);font-size:13px}
-    .controls{display:flex;gap:8px;flex-wrap:wrap;}
-    button, .file-btn {background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;}
-    button.secondary{background:#e6eefc;color:var(--accent);font-weight:600}
-    .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:14px;}
-    .day{background:var(--card);border-radius:10px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,0.06);display:flex;flex-direction:column;height:420px;overflow:auto}
-    .day h2{font-size:14px;margin:0 0 8px 0;color:var(--accent)}
-    label{font-size:12px;color:var(--muted);display:block;margin:6px 0 4px}
-    textarea{width:100%;min-height:56px;resize:vertical;padding:8px;border-radius:8px;border:1px solid #e6eefc;font-size:13px}
-    .small{font-size:12px;color:var(--muted);margin-top:6px}
-    .toolbar{display:flex;gap:8px;align-items:center}
-    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-    .row {display:flex;gap:8px}
-    input[type="file"]{display:none}
-    footer{margin-top:16px;color:var(--muted);font-size:13px;text-align:center}
-    @media (max-width:900px){
-      .grid{grid-template-columns:repeat(2,1fr)}
-      .day{height:360px}
-    }
-    @media (max-width:480px){
-      .grid{grid-template-columns:repeat(1,1fr)}
-      .day{height:auto}
-    }
-  </style>
-</head>
-<body>
-  <div class="container" role="main">
-    <header>
-      <div>
-        <h1>Weekly Homework Organizer</h1>
-        <p class="lead">Sections: Spiral Review · IXL · Workbook Pages — plan a week and print or export.</p>
-      </div>
-      <div class="controls">
-        <div class="toolbar">
-          <button id="btn-sample" title="Fill with example tasks">Sample week</button>
-          <button id="btn-clear" class="secondary" title="Clear all entries">Clear week</button>
-        </div>
-        <div class="actions">
-          <button id="btn-export">Export CSV</button>
-          <label class="file-btn">
-            <input type="file" id="importFile" accept=".csv" />
-            Import CSV
-          </label>
-          <button id="btn-print">Print</button>
-        </div>
-      </div>
-    </header>
+import sys
+from PyQt5.QtCore import QUrl
+from PyQt5.QtWidgets import (
+    QApplication, QMainWindow, QToolBar,
+    QAction, QLineEdit
+)
+from PyQt5.QtWebEngineWidgets import QWebEngineView
 
-    <main>
-      <div class="grid" id="weekGrid" aria-live="polite"></div>
-    </main>
 
-    <footer>
-      Saved to this device automatically. Want changes? Ask me to add recurring weeks, color tags, or reminders.
-    </footer>
-  </div>
+class Browser(QMainWindow):
+    def __init__(self):
+        super().__init__()
 
-  <script>
-    (function(){
-      const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-      const SECTIONS = ['Spiral Review','IXL','Workbook Pages'];
-      const storageKey = 'weekly-homework-pj-coding-v1';
+        self.setWindowTitle("My Simple Browser")
+        self.setGeometry(200, 100, 1200, 800)
 
-      // build grid
-      const grid = document.getElementById('weekGrid');
+        # Web view
+        self.browser = QWebEngineView()
+        self.browser.setUrl(QUrl("https://www.google.com"))
+        self.setCentralWidget(self.browser)
 
-      function makeDayCard(day, idx, data={}){
-        const card = document.createElement('section');
-        card.className = 'day';
-        card.dataset.day = day;
-        const h = document.createElement('h2');
-        h.textContent = day;
-        card.appendChild(h);
+        # Navigation toolbar
+        nav_bar = QToolBar("Navigation")
+        self.addToolBar(nav_bar)
 
-        SECTIONS.forEach(section=>{
-          const label = document.createElement('label');
-          label.textContent = section;
-          label.htmlFor = `${day}-${section}`;
-          const ta = document.createElement('textarea');
-          ta.id = `${day}-${section}`;
-          ta.placeholder = section === 'IXL' ? 'e.g., IXL Math: L.2 or IXL Skill: A4' : section === 'Spiral Review' ? 'e.g., 5 problems: fractions' : 'Workbook p. 23-25';
-          ta.value = (data && data[section]) ? data[section] : '';
-          ta.addEventListener('input', save);
-          card.appendChild(label);
-          card.appendChild(ta);
-        });
+        # Back button
+        back_btn = QAction("Back", self)
+        back_btn.triggered.connect(self.browser.back)
+        nav_bar.addAction(back_btn)
 
-        const small = document.createElement('div');
-        small.className = 'small';
-        small.textContent = 'Tip: keep short lines for easy printing';
-        card.appendChild(small);
+        # Forward button
+        forward_btn = QAction("Forward", self)
+        forward_btn.triggered.connect(self.browser.forward)
+        nav_bar.addAction(forward_btn)
 
-        return card;
-      }
+        # Reload button
+        reload_btn = QAction("Reload", self)
+        reload_btn.triggered.connect(self.browser.reload)
+        nav_bar.addAction(reload_btn)
 
-      function render(dataObj = {}){
-        grid.innerHTML = '';
-        DAYS.forEach(d=>{
-          grid.appendChild(makeDayCard(d, null, dataObj[d] || {}));
-        });
-      }
+        # Home button
+        home_btn = QAction("Home", self)
+        home_btn.triggered.connect(self.navigate_home)
+        nav_bar.addAction(home_btn)
 
-      function collect(){
-        const result = {};
-        DAYS.forEach(d=>{
-          const dayObj = {};
-          SECTIONS.forEach(s=>{
-            const val = document.getElementById(`${d}-${s}`)?.value || '';
-            dayObj[s] = val.trim();
-          });
-          result[d] = dayObj;
-        });
-        return result;
-      }
+        # URL bar
+        self.url_bar = QLineEdit()
+        self.url_bar.returnPressed.connect(self.navigate_to_url)
+        nav_bar.addWidget(self.url_bar)
 
-      function save(){
-        const data = collect();
-        localStorage.setItem(storageKey, JSON.stringify(data));
-      }
+        # Update URL bar when page changes
+        self.browser.urlChanged.connect(self.update_url_bar)
 
-      function load(){
-        try{
-          const raw = localStorage.getItem(storageKey);
-          if(!raw) return null;
-          return JSON.parse(raw);
-        }catch(e){ return null; }
-      }
+    def navigate_home(self):
+        self.browser.setUrl(QUrl("https://www.google.com"))
 
-      function clearAll(){
-        if(!confirm('Clear entire week? This will erase saved data.')) return;
-        DAYS.forEach(d=>{
-          SECTIONS.forEach(s=>{
-            const ta = document.getElementById(`${d}-${s}`);
-            if(ta) ta.value = '';
-          });
-        });
-        save();
-      }
+    def navigate_to_url(self):
+        url_text = self.url_bar.text().strip()
+        if not url_text.startswith(("http://", "https://")):
+            url_text = "https://" + url_text
+        self.browser.setUrl(QUrl(url_text))
 
-      function sample(){
-        const sampleData = {
-          'Monday': {
-            'Spiral Review': '5 problems: integer operations',
-            'IXL': 'Math: N.3 (10 minutes)',
-            'Workbook Pages': 'p.12-13 (odd)'
-          },
-          'Tuesday': {
-            'Spiral Review': 'Quick quiz practice: fractions',
-            'IXL': 'ELA: D.2 (15 min)',
-            'Workbook
+    def update_url_bar(self, q):
+        self.url_bar.setText(q.toString())
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = Browser()
+    window.show()
+    sys.exit(app.exec_())
+
+         
+
+    
+      
+   
+       
